@@ -55,6 +55,7 @@ authRouter.post('/login', async (req, res, next) => {
 
 authRouter.post('/logout', authenticate, async (req, res, next) => {
   try {
+    await prisma.storyLock.deleteMany({ where: { heldById: req.user!.sub } });
     await recordAudit({ actorId: req.user!.sub, action: 'auth.logout', entityType: 'User', entityId: req.user!.sub });
     res.json({ ok: true });
   } catch (err) {

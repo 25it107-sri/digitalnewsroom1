@@ -258,7 +258,7 @@ storyRouter.post('/:id/lock', async (req, res, next) => {
 storyRouter.post('/:id/lock/heartbeat', async (req, res, next) => {
   try {
     const lock = await heartbeat(req.params.id, req.user!.sub);
-    res.json({ expiresAt: lock.expiresAt });
+    res.json({ expiresAt: lock?.expiresAt ?? null });
   } catch (err) {
     next(err);
   }

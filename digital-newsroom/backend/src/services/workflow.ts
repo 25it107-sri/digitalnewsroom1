@@ -98,7 +98,7 @@ export async function transition({ storyId, to, actor, note, ip }: TransitionInp
     data.unpublishedAt = null;
     // Rule 6: the public URL is minted once and then frozen.
     if (!story.publishedUrl) {
-      const base = process.env.PUBLIC_SITE_URL || 'https://example-news.test';
+      const base = process.env.PUBLIC_SITE_URL || process.env.RENDER_EXTERNAL_URL || 'https://example-news.test';
       data.publishedUrl = `${base}/${story.section.slug}/${story.slug}`;
     }
   }
@@ -114,6 +114,10 @@ export async function transition({ storyId, to, actor, note, ip }: TransitionInp
     if (to === 'IN_LEGAL_REVIEW') {
       const open = await tx.legalReview.findFirst({ where: { storyId, decision: 'PENDING' } });
       if (!open) await tx.legalReview.create({ data: { storyId, note: note ?? null } });
+    }
+
+    if (from === 'DRAFT' && to === 'IN_SUB_EDIT' && actor.id === story.authorId) {
+      await tx.storyLock.deleteMany({ where: { storyId, heldById: actor.id } });
     }
 
     if (to === 'PUBLISHED') {

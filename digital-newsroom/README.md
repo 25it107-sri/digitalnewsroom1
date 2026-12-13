@@ -79,6 +79,21 @@ and the same Express API/database. Vite proxies `/api`, `/uploads`,
 `/robots.txt`, and `/sitemap.xml`; no frontend environment file is needed in
 development.
 
+### Deploy to Render
+
+The repository-root `render.yaml` deploys the combined React frontend and
+Express API as one free web service with a free PostgreSQL database. The
+backend build generates Prisma Client, builds the frontend and API, then applies
+committed migrations with `prisma migrate deploy`. Render injects the database
+connection string and generates `JWT_SECRET`; do not commit local `.env` files
+or production secrets.
+
+The service serves the frontend at `/` and `/newsroom` and the API under `/api`,
+so the frontend uses same-origin relative URLs. Render's `RENDER_EXTERNAL_URL`
+is used for canonical public article links; set `PUBLIC_SITE_URL` in the
+dashboard if you use a custom domain. The free service's local upload directory
+is ephemeral; use Cloudinary for media that must persist across deploys.
+
 ### 4. Sign in to the newsroom
 
 All demo accounts use the password **`Newsroom@2026`**.

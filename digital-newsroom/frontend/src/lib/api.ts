@@ -17,8 +17,7 @@ export class ApiError extends Error {
   }
 }
 
-const UNREACHABLE =
-  'Cannot reach the newsroom API on http://localhost:4000. Start it with "npm run dev" in the backend folder, then try again.';
+const UNREACHABLE = 'Cannot reach the newsroom API. Check the server connection, then try again.';
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers);
@@ -74,5 +73,5 @@ export const api = {
   post: <T,>(p: string, body?: unknown) =>
     request<T>(p, { method: 'POST', body: body instanceof FormData ? body : JSON.stringify(body ?? {}) }),
   patch: <T,>(p: string, body: unknown) => request<T>(p, { method: 'PATCH', body: JSON.stringify(body) }),
-  del: <T,>(p: string) => request<T>(p, { method: 'DELETE' }),
+  del: <T,>(p: string, keepalive = false) => request<T>(p, { method: 'DELETE', keepalive }),
 };

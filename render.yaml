@@ -1,0 +1,30 @@
+services:
+  - type: web
+    name: digital-newsroom
+    runtime: node
+    plan: free
+    region: oregon
+    rootDir: digital-newsroom
+    buildCommand: npm --prefix frontend ci && npm --prefix frontend run build && npm --prefix backend ci && npm --prefix backend run prisma:generate && npm --prefix backend run build && npm --prefix backend run prisma:migrate:deploy
+    startCommand: npm --prefix backend start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: digital-newsroom-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 8h
+      - key: MEDIA_DRIVER
+        value: local
+
+databases:
+  - name: digital-newsroom-db
+    plan: free
+    region: oregon
+    databaseName: newsroom
+    user: newsroom

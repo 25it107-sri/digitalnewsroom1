@@ -87,7 +87,7 @@ export function toPublicArticle(article: PublicArticleRecord, now = new Date()) 
 }
 
 function publicSiteUrl() {
-  return (process.env.PUBLIC_SITE_URL || 'http://localhost:5173').replace(/\/+$/, '');
+  return (process.env.PUBLIC_SITE_URL || process.env.RENDER_EXTERNAL_URL || 'http://localhost:5173').replace(/\/+$/, '');
 }
 
 function cacheResponse<T>(

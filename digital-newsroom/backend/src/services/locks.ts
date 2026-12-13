@@ -38,7 +38,18 @@ export async function acquireLock(storyId: string, userId: string) {
 }
 
 export async function heartbeat(storyId: string, userId: string) {
-  return acquireLock(storyId, userId);
+  await releaseStaleLocks();
+  const existing = await prisma.storyLock.findUnique({ where: { storyId } });
+  if (!existing) return null;
+  if (existing.heldById !== userId) throw conflict('Someone else holds this lock');
+
+  const expiresAt = new Date(Date.now() + TIMEOUT_MS());
+  const { count } = await prisma.storyLock.updateMany({
+    where: { storyId, heldById: userId },
+    data: { lastActivityAt: new Date(), expiresAt },
+  });
+  if (!count) return null;
+  return prisma.storyLock.findUnique({ where: { storyId } });
 }
 
 export async function releaseLock(storyId: string, userId: string, force = false) {

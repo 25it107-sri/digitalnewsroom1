@@ -132,8 +132,7 @@ export default function StoryEditor() {
     }, 60_000);
 
     const release = () => {
-      navigator.sendBeacon?.(`/api/stories/${id}/lock`);
-      api.del(`/stories/${id}/lock`).catch(() => undefined);
+      api.del(`/stories/${id}/lock`, true).catch(() => undefined);
     };
     window.addEventListener('beforeunload', release);
 
