@@ -86,7 +86,9 @@ Express API as one free web service with a free PostgreSQL database. The
 backend build generates Prisma Client, builds the frontend and API, then applies
 committed migrations with `prisma migrate deploy`. Render injects the database
 connection string and generates `JWT_SECRET`; do not commit local `.env` files
-or production secrets.
+or production secrets. The build explicitly installs development dependencies
+because TypeScript, Vite and the React type declarations are required while
+building even though the service runs with `NODE_ENV=production`.
 
 The service serves the frontend at `/` and `/newsroom` and the API under `/api`,
 so the frontend uses same-origin relative URLs. Render's `RENDER_EXTERNAL_URL`
