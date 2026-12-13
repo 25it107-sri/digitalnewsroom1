@@ -5,7 +5,7 @@
   "type": "commonjs",
   "scripts": {
     "dev": "tsx watch src/index.ts",
-    "build": "tsc -p tsconfig.json",
+    "build": "prisma generate && tsc",
     "start": "npm run prisma:migrate:deploy && node dist/src/index.js",
     "setup": "prisma generate && prisma migrate dev --name init && tsx prisma/seed.ts",
     "doctor": "tsx src/doctor.ts",
