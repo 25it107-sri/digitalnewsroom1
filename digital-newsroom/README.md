@@ -98,10 +98,10 @@ is ephemeral; use Cloudinary for media that must persist across deploys.
 
 ### Deploy separately to SnapDeploy, Vercel and Neon
 
-Deploy `digital-newsroom/backend` on SnapDeploy with build command
-`npm ci --include=dev && npm run prisma:generate && npm run build` and start
-command `npm start`. Startup runs `prisma migrate deploy` before the API
-listens. Set `DATABASE_URL` to Neon’s direct (non-pooled) connection string,
+Deploy `digital-newsroom/backend` on SnapDeploy using its `Dockerfile`. The
+image installs OpenSSL and includes Prisma's Debian OpenSSL 3 engine. Startup
+runs `prisma migrate deploy` before the API listens. Set `DATABASE_URL` to
+Neon’s direct (non-pooled) connection string,
 `JWT_SECRET` to a long random value, and `FRONTEND_URL` to the exact Vercel
 origin, such as `https://your-site.vercel.app`. `PUBLIC_SITE_URL` can also be
 set to that origin for canonical article links.
