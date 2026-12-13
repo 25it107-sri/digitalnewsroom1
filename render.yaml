@@ -5,7 +5,7 @@ services:
     plan: free
     region: oregon
     rootDir: digital-newsroom
-    buildCommand: npm --prefix frontend ci --include=dev && npm --prefix frontend run build && npm --prefix backend ci --include=dev && npm --prefix backend run prisma:generate && npm --prefix backend run build && npm --prefix backend run prisma:migrate:deploy
+    buildCommand: npm --prefix reader ci --include=dev && npm --prefix frontend ci --include=dev && npm --prefix frontend run build && npm --prefix backend ci --include=dev && npm --prefix backend run prisma:generate && npm --prefix backend run build && npm --prefix backend run prisma:migrate:deploy
     startCommand: npm --prefix backend start
     healthCheckPath: /api/health
     envVars:
