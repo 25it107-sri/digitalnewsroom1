@@ -96,6 +96,26 @@ is used for canonical public article links; set `PUBLIC_SITE_URL` in the
 dashboard if you use a custom domain. The free service's local upload directory
 is ephemeral; use Cloudinary for media that must persist across deploys.
 
+### Deploy separately to SnapDeploy, Vercel and Neon
+
+Deploy `digital-newsroom/backend` on SnapDeploy with build command
+`npm ci --include=dev && npm run prisma:generate && npm run build` and start
+command `npm start`. Startup runs `prisma migrate deploy` before the API
+listens. Set `DATABASE_URL` to Neon’s direct (non-pooled) connection string,
+`JWT_SECRET` to a long random value, and `FRONTEND_URL` to the exact Vercel
+origin, such as `https://your-site.vercel.app`. `PUBLIC_SITE_URL` can also be
+set to that origin for canonical article links.
+
+Deploy `digital-newsroom/frontend` on Vercel with output directory `dist`.
+Set `VITE_API_URL` to the SnapDeploy backend origin, without a trailing slash
+or `/api`; the client appends `/api`. `vercel.json` installs development
+dependencies for the TypeScript/Vite build and rewrites React Router paths to
+the SPA entry point.
+
+The backend allows `FRONTEND_URL` and any legacy `CORS_ORIGIN` values for
+cross-origin HTTP requests. Notifications currently use polling; this project
+does not implement a WebSocket endpoint or handshake to configure.
+
 ### 4. Sign in to the newsroom
 
 All demo accounts use the password **`Newsroom@2026`**.

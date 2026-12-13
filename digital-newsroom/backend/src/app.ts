@@ -8,8 +8,21 @@ import { errorHandler, notFoundHandler } from './middleware/error';
 
 export function createApp() {
   const app = express();
+  const allowedOrigins = [process.env.FRONTEND_URL, process.env.CORS_ORIGIN]
+    .filter((value): value is string => !!value)
+    .flatMap((value) => value.split(','))
+    .map((origin) => origin.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
 
-  app.use(cors({ origin: process.env.CORS_ORIGIN?.split(',') ?? '*' }));
+  if (!allowedOrigins.length) allowedOrigins.push('*');
+
+  app.use(
+    cors({
+      origin: (origin, callback) => {
+        callback(null, !origin || allowedOrigins.includes('*') || allowedOrigins.includes(origin));
+      },
+    }),
+  );
   app.use(express.json({ limit: '2mb' }));
   app.use('/uploads', express.static(path.resolve(process.env.UPLOAD_DIR || './uploads')));
 

@@ -1,4 +1,6 @@
 const TOKEN_KEY = 'newsroom.token';
+const configuredApiUrl = import.meta.env.VITE_API_URL?.replace(/\/+$/, '');
+const API_ROOT = configuredApiUrl ? `${configuredApiUrl}/api` : '/api';
 
 export const token = {
   get: () => localStorage.getItem(TOKEN_KEY),
@@ -27,7 +29,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 
   let res: Response;
   try {
-    res = await fetch(`/api${path}`, { ...init, headers });
+    res = await fetch(`${API_ROOT}${path}`, { ...init, headers });
   } catch {
     // The dev server itself is unreachable, or the network call was refused.
     throw new ApiError(0, UNREACHABLE, 'API_UNREACHABLE');

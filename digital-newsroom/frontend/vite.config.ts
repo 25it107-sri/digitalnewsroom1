@@ -1,8 +1,6 @@
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import type { ServerResponse } from 'node:http';
-
-const API_TARGET = process.env.VITE_API_TARGET || 'http://localhost:4000';
 
 /**
  * When the API is down, the proxy's default reply is an empty text/plain 500.
@@ -10,11 +8,14 @@ const API_TARGET = process.env.VITE_API_TARGET || 'http://localhost:4000';
  * ("Internal Server Error") instead of saying the backend is unreachable.
  * Answer with JSON the client can actually read.
  */
-function explainProxyFailure(proxy: { on: (e: string, cb: (...a: any[]) => void) => void }) {
+function explainProxyFailure(
+  proxy: { on: (e: string, cb: (...a: any[]) => void) => void },
+  apiTarget: string,
+) {
   proxy.on('error', (err: NodeJS.ErrnoException, _req: unknown, res: ServerResponse) => {
     if (!res || typeof (res as ServerResponse).writeHead !== 'function') return; // websocket upgrade
     const body = JSON.stringify({
-      error: `Cannot reach the newsroom API on ${API_TARGET}. Start it with "npm run dev" in the backend folder, then try again.`,
+      error: `Cannot reach the newsroom API on ${apiTarget}. Start it with "npm run dev" in the backend folder, then try again.`,
       code: 'API_UNREACHABLE',
       detail: err.message,
     });
@@ -25,15 +26,22 @@ function explainProxyFailure(proxy: { on: (e: string, cb: (...a: any[]) => void)
   });
 }
 
-export default defineConfig({
-  plugins: [react()],
-  server: {
-    port: 5173,
-    proxy: {
-      '/api': { target: API_TARGET, changeOrigin: true, configure: explainProxyFailure },
-      '/uploads': { target: API_TARGET, changeOrigin: true, configure: explainProxyFailure },
-      '/robots.txt': { target: API_TARGET, changeOrigin: true, configure: explainProxyFailure },
-      '/sitemap.xml': { target: API_TARGET, changeOrigin: true, configure: explainProxyFailure },
+export default defineConfig(({ mode }) => {
+  const API_TARGET =
+    process.env.VITE_API_URL || loadEnv(mode, process.cwd(), '').VITE_API_URL || 'http://localhost:4000';
+  const configureProxy = (proxy: Parameters<typeof explainProxyFailure>[0]) =>
+    explainProxyFailure(proxy, API_TARGET);
+
+  return {
+    plugins: [react()],
+    server: {
+      port: 5173,
+      proxy: {
+        '/api': { target: API_TARGET, changeOrigin: true, configure: configureProxy },
+        '/uploads': { target: API_TARGET, changeOrigin: true, configure: configureProxy },
+        '/robots.txt': { target: API_TARGET, changeOrigin: true, configure: configureProxy },
+        '/sitemap.xml': { target: API_TARGET, changeOrigin: true, configure: configureProxy },
+      },
     },
-  },
+  };
 });
