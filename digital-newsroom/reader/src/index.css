@@ -1,0 +1,84 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color: #171717;
+  background: #fff;
+  font-family: Arial, "Helvetica Neue", sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid #c51e2b;
+  outline-offset: 3px;
+}
+
+.skip-link {
+  position: absolute;
+  z-index: 20;
+  left: 1rem;
+  top: 1rem;
+  transform: translateY(-200%);
+  background: #171717;
+  color: #fff;
+  padding: 0.75rem 1rem;
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+}
+
+.nav-link {
+  padding: 0.65rem 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.article-body img {
+  max-width: 100%;
+  height: auto;
+}
+
+.article-body p {
+  margin-block: 1.25rem;
+}
+
+.article-body h2,
+.article-body h3 {
+  margin-block: 2rem 1rem;
+  font-weight: 700;
+}
+
+.article-body blockquote {
+  margin-inline: 0;
+  border-left: 4px solid #c51e2b;
+  padding-left: 1rem;
+  color: #626262;
+}
+
+.article-body a {
+  color: #c51e2b;
+  text-decoration: underline;
+}

@@ -1,0 +1,441 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// ---------------------------------------------------------------
+/// Enums
+/// ---------------------------------------------------------------
+
+enum RoleName {
+  REPORTER
+  SUB_EDITOR
+  SECTION_EDITOR
+  LEGAL_REVIEWER
+  EDITOR_IN_CHIEF
+  ADMINISTRATOR
+}
+
+enum AssignmentStatus {
+  PLANNED
+  ASSIGNED
+  IN_PROGRESS
+  SUBMITTED
+  COMPLETED
+}
+
+enum StoryStatus {
+  DRAFT
+  IN_SUB_EDIT
+  IN_SECTION_REVIEW
+  IN_LEGAL_REVIEW
+  AWAITING_FINAL_APPROVAL
+  APPROVED
+  SCHEDULED
+  PUBLISHED
+  KILLED
+  UNPUBLISHED
+}
+
+enum Priority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum ApprovalDecision {
+  APPROVED
+  RETURNED
+  KILLED
+  REOPENED
+}
+
+enum LegalDecision {
+  PENDING
+  CLEARED
+  REJECTED
+}
+
+enum ScheduleState {
+  PENDING
+  PUBLISHED
+  CANCELLED
+  FAILED
+}
+
+enum CorrectionSeverity {
+  TYPO
+  CLARIFICATION
+  MATERIAL
+}
+
+/// ---------------------------------------------------------------
+/// Identity & access
+/// ---------------------------------------------------------------
+
+model Role {
+  id          String   @id @default(uuid())
+  name        RoleName @unique
+  label       String
+  description String?
+  users       User[]
+  createdAt   DateTime @default(now())
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String
+  fullName     String
+  byline       String?
+  isActive     Boolean  @default(true)
+  roleId       String
+  role         Role     @relation(fields: [roleId], references: [id])
+  sectionId    String?
+  section      Section? @relation(fields: [sectionId], references: [id])
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  assignmentsCreated Assignment[]   @relation("AssignmentCreator")
+  assignmentsOwned   Assignment[]   @relation("AssignmentReporter")
+  storiesAuthored    Story[]        @relation("StoryAuthor")
+  versions           StoryVersion[]
+  locks              StoryLock[]
+  comments           Comment[]
+  approvals          Approval[]
+  legalReviews       LegalReview[]
+  mediaUploaded      MediaAsset[]
+  schedules          PublishSchedule[]
+  corrections        Correction[]
+  auditLogs          AuditLog[]
+  notifications      Notification[]
+  workflowStates     WorkflowState[]
+
+  @@index([roleId])
+  @@index([sectionId])
+}
+
+/// ---------------------------------------------------------------
+/// Newsroom structure
+/// ---------------------------------------------------------------
+
+model Section {
+  id          String       @id @default(uuid())
+  name        String       @unique
+  slug        String       @unique
+  description String?
+  isActive    Boolean      @default(true)
+  users       User[]
+  assignments Assignment[]
+  stories     Story[]
+  createdAt   DateTime     @default(now())
+}
+
+model Assignment {
+  id          String           @id @default(uuid())
+  title       String
+  brief       String?
+  status      AssignmentStatus @default(PLANNED)
+  priority    Priority         @default(NORMAL)
+  deadline    DateTime?
+  sectionId   String
+  section     Section          @relation(fields: [sectionId], references: [id])
+  reporterId  String?
+  reporter    User?            @relation("AssignmentReporter", fields: [reporterId], references: [id])
+  createdById String
+  createdBy   User             @relation("AssignmentCreator", fields: [createdById], references: [id])
+  stories     Story[]
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@index([status])
+  @@index([sectionId])
+  @@index([reporterId])
+  @@index([deadline])
+}
+
+/// ---------------------------------------------------------------
+/// Stories
+/// ---------------------------------------------------------------
+
+model Story {
+  id             String      @id @default(uuid())
+  slug           String      @unique
+  /// Permanent public URL. Set once at first publication and never changed.
+  publishedUrl   String?     @unique
+  headline       String
+  standfirst     String?
+  body           String      @default("")
+  status         StoryStatus @default(DRAFT)
+  priority       Priority    @default(NORMAL)
+  isBreaking     Boolean     @default(false)
+  legallySensitive Boolean   @default(false)
+  legalClearedAt DateTime?
+  version        Int         @default(1)
+
+  authorId     String
+  author       User        @relation("StoryAuthor", fields: [authorId], references: [id])
+  sectionId    String
+  section      Section     @relation(fields: [sectionId], references: [id])
+  assignmentId String?
+  assignment   Assignment? @relation(fields: [assignmentId], references: [id])
+
+  featuredImageId String?
+  featuredImage   MediaAsset? @relation("FeaturedImage", fields: [featuredImageId], references: [id])
+  imageCaption    String?
+  imageCredit     String?
+
+  embargoUntil  DateTime?
+  publishedAt   DateTime?
+  unpublishedAt DateTime?
+
+  tags           Tag[]             @relation("StoryTags")
+  media          MediaAsset[]      @relation("StoryMedia")
+  versions       StoryVersion[]
+  lock           StoryLock?
+  workflowStates WorkflowState[]
+  comments       Comment[]
+  approvals      Approval[]
+  legalReviews   LegalReview[]
+  schedules      PublishSchedule[]
+  corrections    Correction[]
+  pageViews      PageViewStat[]
+  reviewTasks    ReviewTask[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([status])
+  @@index([sectionId])
+  @@index([authorId])
+  @@index([isBreaking])
+  @@index([publishedAt])
+}
+
+model StoryVersion {
+  id            String   @id @default(uuid())
+  storyId       String
+  story         Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  versionNumber Int
+  headline      String
+  standfirst    String?
+  body          String
+  changeSummary String?
+  /// Snapshots of published editions are never overwritten or deleted.
+  isPublished   Boolean  @default(false)
+  modifiedById  String
+  modifiedBy    User     @relation(fields: [modifiedById], references: [id])
+  createdAt     DateTime @default(now())
+
+  @@unique([storyId, versionNumber])
+  @@index([storyId])
+}
+
+model StoryLock {
+  id             String   @id @default(uuid())
+  storyId        String   @unique
+  story          Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  heldById       String
+  heldBy         User     @relation(fields: [heldById], references: [id])
+  acquiredAt     DateTime @default(now())
+  lastActivityAt DateTime @default(now())
+  expiresAt      DateTime
+
+  @@index([expiresAt])
+}
+
+model WorkflowState {
+  id         String      @id @default(uuid())
+  storyId    String
+  story      Story       @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  fromStatus StoryStatus?
+  toStatus   StoryStatus
+  note       String?
+  actorId    String
+  actor      User        @relation(fields: [actorId], references: [id])
+  createdAt  DateTime    @default(now())
+
+  @@index([storyId])
+}
+
+model Comment {
+  id        String   @id @default(uuid())
+  storyId   String
+  story     Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User     @relation(fields: [authorId], references: [id])
+  body      String
+  stage     String?
+  resolved  Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([storyId])
+}
+
+model Approval {
+  id        String           @id @default(uuid())
+  storyId   String
+  story     Story            @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  stage     String
+  decision  ApprovalDecision
+  note      String?
+  actorId   String
+  actor     User             @relation(fields: [actorId], references: [id])
+  createdAt DateTime         @default(now())
+
+  @@index([storyId])
+}
+
+model LegalReview {
+  id         String        @id @default(uuid())
+  storyId    String
+  story      Story         @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  decision   LegalDecision @default(PENDING)
+  note       String?
+  reviewerId String?
+  reviewer   User?         @relation(fields: [reviewerId], references: [id])
+  createdAt  DateTime      @default(now())
+  decidedAt  DateTime?
+
+  @@index([storyId])
+}
+
+model Tag {
+  id      String  @id @default(uuid())
+  name    String  @unique
+  slug    String  @unique
+  stories Story[] @relation("StoryTags")
+}
+
+/// ---------------------------------------------------------------
+/// Media
+/// ---------------------------------------------------------------
+
+model MediaAsset {
+  id           String   @id @default(uuid())
+  filename     String
+  url          String
+  mimeType     String
+  width        Int?
+  height       Int?
+  caption      String?
+  credit       String?
+  uploadedById String
+  uploadedBy   User     @relation(fields: [uploadedById], references: [id])
+  usageRight   UsageRight?
+  stories      Story[]  @relation("StoryMedia")
+  featuredOn   Story[]  @relation("FeaturedImage")
+  createdAt    DateTime @default(now())
+
+  @@index([uploadedById])
+}
+
+model UsageRight {
+  id           String     @id @default(uuid())
+  mediaAssetId String     @unique
+  mediaAsset   MediaAsset @relation(fields: [mediaAssetId], references: [id], onDelete: Cascade)
+  licence      String
+  licensor     String?
+  territory    String?
+  expiresAt    DateTime?
+  notes        String?
+
+  @@index([expiresAt])
+}
+
+/// ---------------------------------------------------------------
+/// Publishing
+/// ---------------------------------------------------------------
+
+model PublishSchedule {
+  id            String        @id @default(uuid())
+  storyId       String
+  story         Story         @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  publishAt     DateTime
+  state         ScheduleState @default(PENDING)
+  failureReason String?
+  createdById   String
+  createdBy     User          @relation(fields: [createdById], references: [id])
+  createdAt     DateTime      @default(now())
+  executedAt    DateTime?
+
+  @@index([state, publishAt])
+}
+
+model Correction {
+  id          String             @id @default(uuid())
+  storyId     String
+  story       Story              @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  severity    CorrectionSeverity
+  /// Material corrections must carry a note shown to readers.
+  publicNote  String?
+  internalNote String?
+  versionNumber Int?
+  createdById String
+  createdBy   User               @relation(fields: [createdById], references: [id])
+  createdAt   DateTime           @default(now())
+
+  @@index([storyId])
+}
+
+model ReviewTask {
+  id          String   @id @default(uuid())
+  storyId     String
+  story       Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  kind        String
+  description String
+  dueAt       DateTime?
+  completed   Boolean  @default(false)
+  assigneeId  String?
+  createdAt   DateTime @default(now())
+
+  @@index([completed])
+}
+
+/// ---------------------------------------------------------------
+/// Analytics & audit
+/// ---------------------------------------------------------------
+
+model PageViewStat {
+  id      String   @id @default(uuid())
+  storyId String
+  story   Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  day     DateTime @db.Date
+  views   Int      @default(0)
+
+  @@unique([storyId, day])
+  @@index([day])
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  actorId    String?
+  actor      User?    @relation(fields: [actorId], references: [id])
+  action     String
+  entityType String
+  entityId   String?
+  metadata   Json?
+  ip         String?
+  createdAt  DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  body      String?
+  link      String?
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId, read])
+}
