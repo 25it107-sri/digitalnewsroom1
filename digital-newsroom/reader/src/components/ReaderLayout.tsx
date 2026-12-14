@@ -4,6 +4,8 @@ import { Menu, Newspaper, Search, X } from 'lucide-react';
 import { usePublicData } from '../lib/use-public-data';
 import type { Section } from '../types';
 
+const newsroomUrl = import.meta.env.VITE_NEWSROOM_URL || 'https://digitalnewsroom1-7k70udmff-25it107-sris-projects.vercel.app/login';
+
 export default function ReaderLayout() {
   const sections = usePublicData<Section[]>('/sections');
   const [query, setQuery] = useState('');
@@ -53,7 +55,7 @@ export default function ReaderLayout() {
           <div className="mx-auto flex max-w-7xl flex-col gap-1 px-4 py-2 sm:flex-row sm:items-center sm:px-8">
             <Link className="nav-link" to="/" onClick={() => setMenuOpen(false)}>Home</Link>
             <Link className="nav-link text-breaking" to="/breaking-news" onClick={() => setMenuOpen(false)}>Breaking</Link>
-            <a className="nav-link" href="/newsroom" onClick={() => setMenuOpen(false)}>Newsroom sign-in</a>
+            <a className="nav-link" href={newsroomUrl} onClick={() => setMenuOpen(false)}>Newsroom sign-in</a>
             {sections.data?.map((section) => (
               <Link className="nav-link" key={section.id} to={`/sections/${encodeURIComponent(section.slug)}`} onClick={() => setMenuOpen(false)}>
                 {section.name}

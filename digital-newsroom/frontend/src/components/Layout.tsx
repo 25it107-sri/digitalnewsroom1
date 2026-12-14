@@ -147,7 +147,7 @@ export default function Layout() {
         <header className="flex items-center justify-between border-b border-rule px-6 py-3 md:justify-end">
           <p className="font-display text-base font-bold md:hidden">Newsroom</p>
           <div className="flex items-center gap-5">
-            <a href="/" className="text-sm font-medium text-slate-600 hover:text-navy">
+            <a href="https://digitalnewsroom1-reader.vercel.app" className="text-sm font-medium text-slate-600 hover:text-navy">
               Public site
             </a>
             <NavLink to="/dashboard" className="relative inline-flex items-center gap-2 text-sm text-slate-600">
