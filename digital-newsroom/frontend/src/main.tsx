@@ -4,7 +4,6 @@ import { BrowserRouter } from 'react-router-dom';
 import './index.css';
 
 const NewsroomApp = lazy(() => import('./App'));
-const ReaderApp = lazy(() => import('../../reader/src/App'));
 const newsroomPrefixes = ['/stories/', '/queue/'];
 const legacyNewsroomPaths = new Set([
   '/login',
@@ -45,11 +44,6 @@ if (isLegacyNewsroom && !isNewsroom) {
   if (isNewsroom) {
     render(<NewsroomApp />, '/newsroom');
   } else {
-    import('../../reader/src/index.css')
-      .then(() => render(<ReaderApp />, '/'))
-      .catch((error: unknown) => {
-        console.error('Unable to load public reader styles', error);
-        render(<ReaderApp />, '/');
-      });
+    window.location.replace('/newsroom');
   }
 }
